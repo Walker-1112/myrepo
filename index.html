@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>コレだけ漢字91 暗記アプリ</title>
 <style>
+    /**CSS（オブジェクトの装飾が書いてある部分。オブジェクトにあるclassの名前と対応してるよ）**/
   :root {
     --primary: #2c3e50;
     --accent: #e74c3c;
@@ -170,14 +171,14 @@
 </head>
 <body>
 
-<h1>漢文早覚え速答法 コレだけ漢字91</h1>
+<h1>漢文早覚え速答法 コレだけ漢字91</h1><!--一番上のタイトル-->
 
 <div class="status-bar">
-  <div class="status-item" id="progress">進行度: 1 / 91</div>
-  <div class="status-item" id="wrong-count" style="color: var(--accent);">要復習: 0個</div>
+  <div class="status-item" id="progress">進行度: 1 / 91</div><!--進行度のとこ-->
+  <div class="status-item" id="wrong-count" style="color: var(--accent);">要復習: 0個</div><!--要復習のとこ-->
 </div>
 
-<div class="card-container" onclick="flipCard()">
+<div class="card-container" onclick="flipCard()"><!--フラッシュカード-->
   <div class="card" id="card">
     <div class="card-face card-front">
       <div class="kanji" id="f-kanji">悪</div>
@@ -193,13 +194,13 @@
 </div>
 
 <div class="controls">
-  <button class="btn-wrong" onclick="markAnswer(false)">❌ まだ</button>
-  <button class="btn-correct" onclick="markAnswer(true)">⭕️ 覚えた</button>
+  <button class="btn-wrong" onclick="markAnswer(false)">❌ まだ</button><!--「まだ」ボタン-->
+  <button class="btn-correct" onclick="markAnswer(true)">⭕️ 覚えた</button><!--「覚えた」ボタン-->
 </div>
 
-<button class="btn-action" id="mode-btn" onclick="toggleMode()">できなかった問題だけをテスト</button>
+<button class="btn-action" id="mode-btn" onclick="toggleMode()">できなかった問題だけをテスト</button><!--「できなかった問題だけをテスト」ボタン-->
 
-<div class="section-title">
+<div class="section-title"><!--一番下の復習系のとこ-->
   <span>要復習リスト（復習用）</span>
   <span class="badge" id="list-badge">0</span>
 </div>
@@ -208,6 +209,7 @@
 </div>
 
 <script>
+    //漢字のデータ、追加したいときは一番最後のとこを,入れて改行、そのあとに{k:"(漢字)", c:"「(書き方)」", y:"(読み方)", i:"(意味)", h:"(ヒント)"}の形で入力
 const kanjiData = [
   {k:"悪", c:"「悪む」", y:"にく・む", i:"嫌う・憎む", h:"「いずくんぞ」と読むと反語・疑問"},
   {k:"安", c:"「安んじる」", y:"やす・んじる", i:"安心する・心を落ち着かせる", h:"「いずくんぞ」で反語・疑問"},
@@ -299,15 +301,42 @@ const kanjiData = [
   {k:"巧", c:"「巧み」", y:"たく・み", i:"上手だ・器用だ", h:"「巧言」＝上手い言葉"},
   {k:"肯", c:"「肯んずる」", y:"がえん・ずる", i:"承知する・うなずく", h:"「首肯」の肯"}
 ];
+// === 状態保持用のキー名定義 ===
+var STORAGE_KEY_INDEX = 'kanji_current_index';
+var STORAGE_KEY_WRONG = 'kanji_wrong_indices';
 
-var currentIndex = 0;
-var wrongIndices = [];
+// --- 保存データの読み込み ---
+var savedIndex = localStorage.getItem(STORAGE_KEY_INDEX);
+var savedWrong = localStorage.getItem(STORAGE_KEY_WRONG);
+
+// インデックスの初期化
+var currentIndex = savedIndex !== null ? parseInt(savedIndex, 10) : 0;
+
+// 要復習リストの初期化
+var wrongIndices = savedWrong !== null ? JSON.parse(savedWrong) : [];
+
+// 範囲外エラー防止（kanjiDataの要素数を超えていたら0に戻す）
+if (currentIndex >= kanjiData.length) {
+  currentIndex = 0;
+}
+
 var activeIndices = [];
 for (var i = 0; i < kanjiData.length; i++) {
   activeIndices.push(i);
 }
 var isReviewMode = false;
 
+// --- データをlocalStorageに保存する関数 ---
+function saveState() {
+  // 通常モードのときのみ進行度（currentIndex）を保存
+  if (!isReviewMode) {
+    localStorage.setItem(STORAGE_KEY_INDEX, currentIndex);
+  }
+  // 要復習リストを保存（配列を文字列に変換）
+  localStorage.setItem(STORAGE_KEY_WRONG, JSON.stringify(wrongIndices));
+}
+
+// 次のフラッシュカードにする部分
 function updateCard() {
   var data = kanjiData[activeIndices[currentIndex]];
   document.getElementById('f-kanji').innerText = data.k;
@@ -318,6 +347,9 @@ function updateCard() {
   
   document.getElementById('card').classList.remove('flipped');
   document.getElementById('progress').innerText = '進行度: ' + (currentIndex + 1) + ' / ' + activeIndices.length;
+  
+  // カード切り替え時に状態を保存
+  saveState();
 }
 
 function flipCard() {
@@ -343,6 +375,8 @@ function markAnswer(isCorrect) {
     currentIndex++;
     updateCard();
   } else {
+    // 復習モード完了時に最後の問題で止まった場合は再度保存
+    saveState();
     alert(isReviewMode ? "復習完了です！" : "すべてのカードが終わりました！");
   }
 }
@@ -391,13 +425,19 @@ function toggleMode() {
     for (var k = 0; k < kanjiData.length; k++) {
       activeIndices.push(k);
     }
-    currentIndex = 0;
+    // 通常モードに戻る際は保存されているインデックスを読み込む（なければ0）
+    var savedIndex = localStorage.getItem(STORAGE_KEY_INDEX);
+    currentIndex = savedIndex !== null ? parseInt(savedIndex, 10) : 0;
+    if (currentIndex >= kanjiData.length) currentIndex = 0;
+    
     btn.innerText = "できなかった問題だけをテスト";
     btn.style.backgroundColor = "var(--primary)";
   }
   updateCard();
 }
 
+// 初期表示時に要復習リストの画面（UI）も反映しておく
+updateWrongListUI();
 updateCard();
 </script>
 </body>

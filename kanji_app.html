@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>コレだけ漢字91 暗記アプリ</title>
+<style>
+  :root {
+    --primary: #2c3e50;
+    --accent: #e74c3c;
+    --success: #2ecc71;
+    --bg: #f5f7fa;
+    --card-bg: #ffffff;
+  }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background-color: var(--bg);
+    color: #333;
+    margin: 0;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: 100vh;
+  }
+  h1 {
+    font-size: 1.4rem;
+    color: var(--primary);
+    margin-bottom: 10px;
+    text-align: center;
+  }
+  .status-bar {
+    display: flex;
+    gap: 15px;
+    margin-bottom: 15px;
+    font-size: 0.9rem;
+    font-weight: bold;
+  }
+  .status-item {
+    background: #fff;
+    padding: 6px 12px;
+    border-radius: 20px;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+  }
+  .card-container {
+    width: 100%;
+    max-width: 450px;
+    height: 280px;
+    perspective: 1000px;
+    cursor: pointer;
+    margin-bottom: 20px;
+  }
+  .card {
+    width: 100%;
+    height: 100%;
+    position: relative;
+    transform-style: preserve-3d;
+    transition: transform 0.5s ease;
+    border-radius: 16px;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+  }
+  .card.flipped {
+    transform: rotateY(180deg);
+  }
+  .card-face {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    backface-visibility: hidden;
+    border-radius: 16px;
+    background: var(--card-bg);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+    box-sizing: border-box;
+    text-align: center;
+  }
+  .card-back {
+    transform: rotateY(180deg);
+    background: #fdfefe;
+    border: 2px solid var(--primary);
+  }
+  .kanji {
+    font-size: 3.8rem;
+    font-weight: bold;
+    color: var(--primary);
+    margin-bottom: 10px;
+  }
+  .context {
+    font-size: 1rem;
+    color: #666;
+  }
+  .yomi {
+    font-size: 1.5rem;
+    font-weight: bold;
+    color: var(--accent);
+    margin-bottom: 10px;
+  }
+  .imi {
+    font-size: 1.1rem;
+    color: #2c3e50;
+    line-height: 1.4;
+  }
+  .hint {
+    font-size: 0.85rem;
+    color: #7f8c8d;
+    margin-top: 10px;
+  }
+  .controls {
+    display: flex;
+    gap: 12px;
+    width: 100%;
+    max-width: 450px;
+    max-height: 60px;
+  }
+  button {
+    flex: 1;
+    padding: 14px;
+    font-size: 1rem;
+    font-weight: bold;
+    border: none;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: transform 0.1s, opacity 0.2s;
+  }
+  button:active { transform: scale(0.97); }
+  .btn-wrong { background-color: #ffebee; color: var(--accent); border: 2px solid var(--accent); }
+  .btn-correct { background-color: #e8f8f5; color: var(--success); border: 2px solid var(--success); }
+  .btn-action { background-color: var(--primary); color: white; margin-top: 10px; width: 100%; max-width: 450px; max-height: 60px; }
+
+  .section-title {
+    font-weight: bold;
+    margin: 20px 0 10px;
+    width: 100%;
+    max-width: 450px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .wrong-list-container {
+    width: 100%;
+    max-width: 450px;
+    background: white;
+    border-radius: 12px;
+    padding: 15px;
+    box-sizing: border-box;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+    max-height: 300px;
+    overflow-y: auto;
+  }
+  .wrong-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 0;
+    border-bottom: 1px solid #eee;
+  }
+  .wrong-item:last-child { border-bottom: none; }
+  .badge {
+    background: var(--accent);
+    color: white;
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-size: 0.8rem;
+  }
+  .empty-msg { color: #999; text-align: center; margin: 10px 0; }
+</style>
+</head>
+<body>
+
+<h1>漢文早覚え速答法 コレだけ漢字91</h1>
+
+<div class="status-bar">
+  <div class="status-item" id="progress">進行度: 1 / 91</div>
+  <div class="status-item" id="wrong-count" style="color: var(--accent);">要復習: 0個</div>
+</div>
+
+<div class="card-container" onclick="flipCard()">
+  <div class="card" id="card">
+    <div class="card-face card-front">
+      <div class="kanji" id="f-kanji">悪</div>
+      <div class="context" id="f-context">「悪む」</div>
+      <p style="font-size: 0.8rem; color: #aaa; margin-top: 15px;">タップして裏面を表示</p>
+    </div>
+    <div class="card-face card-back">
+      <div class="yomi" id="b-yomi">にく・む</div>
+      <div class="imi" id="b-imi">嫌う・憎む</div>
+      <div class="hint" id="b-hint">※「いずくんぞ」と読めば反語</div>
+    </div>
+  </div>
+</div>
+
+<div class="controls">
+  <button class="btn-wrong" onclick="markAnswer(false)">❌ まだ</button>
+  <button class="btn-correct" onclick="markAnswer(true)">⭕️ 覚えた</button>
+</div>
+
+<button class="btn-action" id="mode-btn" onclick="toggleMode()">できなかった問題だけをテスト</button>
+
+<div class="section-title">
+  <span>要復習リスト（復習用）</span>
+  <span class="badge" id="list-badge">0</span>
+</div>
+<div class="wrong-list-container" id="wrong-list">
+  <div class="empty-msg">要復習の漢字はまだありません</div>
+</div>
+
+<script>
+const kanjiData = [
+  {k:"悪", c:"「悪む」", y:"にく・む", i:"嫌う・憎む", h:"「いずくんぞ」と読むと反語・疑問"},
+  {k:"安", c:"「安んじる」", y:"やす・んじる", i:"安心する・心を落ち着かせる", h:"「いずくんぞ」で反語・疑問"},
+  {k:"幾", c:"「幾何」", y:"いくばく", i:"どれほど・いくら", h:"数量・時間を尋ねる"},
+  {k:"宜", c:"「宜しく〜べし」", y:"よろしく〜べし", i:"〜するのがよい", h:"再読文字（よろ・しく〜べ・し）"},
+  {k:"竟", c:"「竟に」", y:"ついに", i:"終わりに・最後に", h:"「卒」「終」「遂」と同義"},
+  {k:"具", c:"「具さに」", y:"つぶさ・に", i:"細かく・詳しく", h:"「具える（そなえる）」とも"},
+  {k:"苟", c:"「苟も」", y:"いやしく・も", i:"仮にも・もし", h:"仮定条件を表す"},
+  {k:"故", c:"「故に」", y:"ゆえ・に", i:"だから・そのため", h:"「故人」は「旧友」の意"},
+  {k:"固", c:"「固より」", y:"もと・より", i:"言うまでもなく・もともと", h:"「素より」「本より」と同義"},
+  {k:"蓋", c:"「蓋し」", y:"けだ・し", i:"思うに・考えるに", h:"文頭で発話を開く"},
+  {k:"事", c:"「事う」", y:"つか・える", i:"仕える・奉仕する", h:"名詞は「できごと」"},
+  {k:"自", c:"「自ら」", y:"みずか・ら", i:"自分で（「自ずから」は自然に）", h:"「〜より」で起点"},
+  {k:"辞", c:"「辞す」", y:"じ・す", i:"断る・辞退する・別れを告げる", h:"言葉・口実の意味も"},
+  {k:"爾", c:"「爾」", y:"なんじ", i:"あなた（二人称）", h:"「汝」「若」「卿」と同義"},
+  {k:"疾", c:"「疾む」", y:"や・む / はや・し", i:"病気になる / 素早い・憎む", h:"文脈に応じて読み分け"},
+  {k:"悉", c:"「悉く」", y:"ことごと・く", i:"残らず・すべて", h:"「尽く」と同義"},
+  {k:"殊", c:"「殊に」", y:"こと・に", i:"特に・とりわけ", h:"「殊なる（ことなる）」は違う"},
+  {k:"勝", c:"「勝えて」", y:"あげ・て", i:"〜しきれる（「耐える」の意）", h:"「勝つ」以外の重要用法"},
+  {k:"少", c:"「少頃」", y:"しばら・く / わか・し", i:"少しの間 / 若い", h:"「若い」の意味に注意"},
+  {k:"尚", c:"「尚お」", y:"なお", i:"まだ・やはり", h:"「猶」と同義"},
+  {k:"嘗", c:"「嘗て」", y:"かつ・て", i:"以前に・これまでに", h:"「なめる」の意味もある"},
+  {k:"食", c:"「食う」", y:"やしな・う", i:"養う・飼育する", h:"「くらふ」以外の頻出訳"},
+  {k:"数", c:"「数々」", y:"しばしば", i:"たびたび・何度も", h:"「かぞえる」「かず」とも読む"},
+  {k:"卒", c:"「卒す」", y:"し・す / つい・に", i:"亡くなる / とうとう", h:"「卒かに（にわかに）」＝急に"},
+  {k:"多", c:"「多し」", y:"おお・し", i:"多い・称賛する", h:"「多とする」＝感心する"},
+  {k:"徒", c:"「徒に」", y:"いたずら・に", i:"むなしく・何もせずに", h:"「ただ〜のみ」＝限定"},
+  {k:"度", c:"「度る」", y:"はか・る", i:"推測する・推し量る", h:"「わたる」とも読む"},
+  {k:"当", c:"「当に〜べし」", y:"まさ・に〜べ・し", i:"当然〜すべきだ", h:"再読文字"},
+  {k:"道", c:"「道う」", y:"い・う", i:"述べる・話す", h:"「みち」以外の動詞用法"},
+  {k:"独", c:"「独り」", y:"ひと・り", i:"〜だけ（限定）/ どうして（反語）", h:"文脈判定が重要"},
+  {k:"奈", c:"「奈何」", y:"いかん", i:"どうしようか・どうなのか", h:"「如何」「若何」と同義"},
+  {k:"能", c:"「能く」", y:"よ・く", i:"〜できる（能力がある）", h:"「あたう」とも読む"},
+  {k:"乃", c:"「乃ち」", y:"すなわ・ち", i:"そこで・なんと・意外にも", h:"順接・逆接両方あり"},
+  {k:"莫", c:"「莫し」", y:"な・し", i:"〜はない（否定形最上級）", h:"「莫かれ（なかれ）」＝禁止"},
+  {k:"避", c:"「避ける」", y:"さ・ける", i:"よける・回避する", h:"災いや敵を免れる"},
+  {k:"被", c:"「被る」", y:"こうむ・る", i:"受ける・〜される（受動）", h:"受身の助字となる"},
+  {k:"微", c:"「微かりせば」", y:"な・かりせば", i:"もし〜がなかったら", h:"反実仮想の重要語"},
+  {k:"必", c:"「必ず」", y:"かなら・ず", i:"きっと・必ず", h:"「必ずしも〜ず」で部分否定"},
+  {k:"方", c:"「方に」", y:"まさ・に", i:"ちょうど〜しているところ", h:"進行・直前を表す"},
+  {k:"復", c:"「復た」", y:"また", i:"再び・もう一度", h:"「復す（かえす）」＝元に戻す"},
+  {k:"毎", c:"「毎に」", y:"ごと・に", i:"〜するたびに", h:"「つねに」とも読む"},
+  {k:"未", c:"「未だ〜ず」", y:"いま・だ〜ず", i:"まだ〜していない", h:"再読文字"},
+  {k:"唯", c:"「唯だ」", y:"ただ", i:"〜だけ（限定）", h:"「惟」「只」「但」と同義"},
+  {k:"悠", c:"「悠々」", y:"はる・か", i:"遠い・ゆったりしている", h:"時間・空間の広がり"},
+  {k:"猶", c:"「猶お〜ごとし」", y:"なお〜のご・とし", i:"あたかも〜のようだ", h:"再読文字（比喩）"},
+  {k:"由", c:"「由る」", y:"よ・る", i:"〜に基づく・〜から", h:"「なお〜のごとし」とも"},
+  {k:"遊", c:"「遊ぶ」", y:"あそ・ぶ", i:"よその土地へ行く・学ぶ", h:"単なる遊びではない"},
+  {k:"予", c:"「予」", y:"わたし / あらかじめ", i:"自分（一人称）/ 前もって", h:"「余」と同義"},
+  {k:"余", c:"「余」", y:"わたし", i:"自分（一人称）", h:"「予」と同義"},
+  {k:"与", c:"「与す」", y:"くみ・す", i:"味方する・賛同する", h:"与える/ともに/疑問・反語"},
+  {k:"欲", c:"「欲す」", y:"ほっ・する", i:"〜したい・〜しようとする", h:"意志・願望・未来"},
+  {k:"抑", c:"「抑々」", y:"そもそ・も", i:"一体ぜんたい・あるいは", h:"転換・疑問の文頭"},
+  {k:"頼", c:"「頼む」", y:"たの・む", i:"あてにする・頼りにする", h:"「幸いに」＝おかげで"},
+  {k:"立", c:"「立処に」", y:"たちどこ・ろに", i:"すぐに・ただちに", h:"「立」一文字で即座を表す"},
+  {k:"臨", c:"「臨む」", y:"のぞ・む", i:"面する・〜に直面する", h:"現場に行く意"},
+  {k:"類", c:"「類」", y:"たぐい", i:"仲間・同じ種類", h:"「似る」の意味もある"},
+  {k:"礼", c:"「礼」", y:"れい", i:"社会規範・礼儀", h:"儒教の根本概念"},
+  {k:"連", c:"「連なる」", y:"つら・なる", i:"つながる・引き連れる", h:"「連ねる」とも"},
+  {k:"和", c:"「和す」", y:"わ・す", i:"仲良くする・唱和する", h:"「やわらぐ」とも"},
+  {k:"惑", c:"「惑う」", y:"まど・う", i:"迷う・判断がつかない", h:"惑わされる"},
+  {k:"易", c:"「易ふ」", y:"か・える / やす・し", i:"交換する・変える / 簡単だ", h:"読みで意味が激変"},
+  {k:"異", c:"「異にす」", y:"こと・にす", i:"異なる・異質とみなす", h:"「あやしむ」＝不思議がる"},
+  {k:"遺", c:"「遺す」", y:"のこ・す / わす・れる", i:"後世に伝える / 忘れる・見落とす", h:"「すてる」とも"},
+  {k:"因", c:"「因りて」", y:"よ・りて", i:"そこで・〜に基づいて", h:"「ちなみに」＝機会に乗じて"},
+  {k:"引", c:"「引く」", y:"ひ・く", i:"引き下がる・導く", h:"「引見」＝お目にかかる"},
+  {k:"陰", c:"「陰に」", y:"ひそか・に", i:"陰で・こっそり", h:"「かげ」＝日陰"},
+  {k:"越", c:"「越える」", y:"こ・える", i:"通り過ぎる・飛び越える", h:"「国名（越国）」としても"},
+  {k:"応", c:"「応に〜べし」", y:"おう・じて / まさ・に〜べ・し", i:"こたえて / きっと〜だろう", h:"再読文字"},
+  {k:"仮", c:"「仮に」", y:"かり・に", i:"もし〜ならば / 貸す", h:"「仮す（かす）」と同義"},
+  {k:"可", c:"「可能」", y:"べ・し / か・なり", i:"〜できる / よい・許可する", h:"「可なり」＝差し支えない"},
+  {k:"過", c:"「過つ」", y:"あやまっ・つ / すぐ・る", i:"間違える / 通過する・行き過ぎる", h:"過失の「過」"},
+  {k:"我", c:"「我」", y:"わたし", i:"自分（一人称）", h:"「吾」「私」と同義"},
+  {k:"敢", c:"「敢えて」", y:"あ・えて", i:"無理に〜する / 決して〜ない", h:"「敢えて〜ず」＝決して〜ない"},
+  {k:"奇", c:"「奇とす」", y:"き・とす / あや・しむ", i:"優れていると褒める / 不思議に思う", h:"珍しいこと"},
+  {k:"幾", c:"「幾何」", y:"いくばく", i:"どれほど（数量・時間）", h:"再出・最重要"},
+  {k:"宜", c:"「宜しく〜べし」", y:"よろしく〜べし", i:"〜するのがよい", h:"再読文字"},
+  {k:"禽", c:"「禽」", y:"とり / とりこ", i:"鳥類全般 / 生け捕りにされた者", h:"「禽獣」＝鳥と獣"},
+  {k:"偶", c:"「偶然」", y:"たまたま", i:"思いがけなく・たまたま", h:"「偶々」と同義"},
+  {k:"遇", c:"「遇する」", y:"ぐう・する / あ・う", i:"もてなす・待遇する / 遭遇する", h:"好機に巡り合う"},
+  {k:"賢", c:"「賢し」", y:"かしこ・し", i:"優れている・賢い", h:"「賢人」＝優れた人"},
+  {k:"遣", c:"「遣わす」", y:"つかわ・す", i:"派遣する・贈る", h:"「やる」＝やり過ごす"},
+  {k:"兼", c:"「兼ねて」", y:"かね・て", i:"あわせて・同時に", h:"ふたつ以上を兼ねる"},
+  {k:"厳", c:"「厳し」", y:"きび・し", i:"厳格だ・厳しい", h:"「おごそか」とも"},
+  {k:"見", c:"「見わる」", y:"あらは・る / み・ゆ", i:"現れる / 〜される（受動）", h:"「まみゆ」＝目上の人に会う"},
+  {k:"顕", c:"「顕わる」", y:"あらは・る", i:"はっきり表に出る・高貴になる", h:"「顕達」＝出世する"},
+  {k:"遣", c:"「遣る」", y:"や・る", i:"追いやる・晴らす", h:"「派遣する」と同義"},
+  {k:"故", c:"「故人」", y:"こじん", i:"昔からの友人（旧友）", h:"亡くなった人ではない！"},
+  {k:"巧", c:"「巧み」", y:"たく・み", i:"上手だ・器用だ", h:"「巧言」＝上手い言葉"},
+  {k:"肯", c:"「肯んずる」", y:"がえん・ずる", i:"承知する・うなずく", h:"「首肯」の肯"}
+];
+
+var currentIndex = 0;
+var wrongIndices = [];
+var activeIndices = [];
+for (var i = 0; i < kanjiData.length; i++) {
+  activeIndices.push(i);
+}
+var isReviewMode = false;
+
+function updateCard() {
+  var data = kanjiData[activeIndices[currentIndex]];
+  document.getElementById('f-kanji').innerText = data.k;
+  document.getElementById('f-context').innerText = data.c;
+  document.getElementById('b-yomi').innerText = data.y;
+  document.getElementById('b-imi').innerText = data.i;
+  document.getElementById('b-hint').innerText = data.h;
+  
+  document.getElementById('card').classList.remove('flipped');
+  document.getElementById('progress').innerText = '進行度: ' + (currentIndex + 1) + ' / ' + activeIndices.length;
+}
+
+function flipCard() {
+  document.getElementById('card').classList.toggle('flipped');
+}
+
+function markAnswer(isCorrect) {
+  var originalIndex = activeIndices[currentIndex];
+  if (!isCorrect) {
+    if (wrongIndices.indexOf(originalIndex) === -1) {
+      wrongIndices.push(originalIndex);
+    }
+  } else if (isReviewMode) {
+    var pos = wrongIndices.indexOf(originalIndex);
+    if (pos !== -1) {
+      wrongIndices.splice(pos, 1);
+    }
+  }
+  
+  updateWrongListUI();
+
+  if (currentIndex < activeIndices.length - 1) {
+    currentIndex++;
+    updateCard();
+  } else {
+    alert(isReviewMode ? "復習完了です！" : "すべてのカードが終わりました！");
+  }
+}
+
+function updateWrongListUI() {
+  var listContainer = document.getElementById('wrong-list');
+  var countSpan = document.getElementById('wrong-count');
+  var badgeSpan = document.getElementById('list-badge');
+  
+  countSpan.innerText = '要復習: ' + wrongIndices.length + '個';
+  badgeSpan.innerText = wrongIndices.length;
+
+  if (wrongIndices.length === 0) {
+    listContainer.innerHTML = '<div class="empty-msg">要復習の漢字はまだありません</div>';
+    return;
+  }
+
+  var html = '';
+  for (var j = 0; j < wrongIndices.length; j++) {
+    var idx = wrongIndices[j];
+    var item = kanjiData[idx];
+    html += '<div class="wrong-item">' +
+      '<div><strong style="font-size:1.2rem; color:var(--primary);">' + item.k + '</strong>' +
+      '<span style="font-size:0.9rem; color:#666; margin-left:8px;">' + item.y + '</span></div>' +
+      '<div style="font-size:0.85rem; color:#444;">' + item.i + '</div>' +
+      '</div>';
+  }
+  listContainer.innerHTML = html;
+}
+
+function toggleMode() {
+  var btn = document.getElementById('mode-btn');
+  if (!isReviewMode) {
+    if (wrongIndices.length === 0) {
+      alert("「まだ」と判定された漢字がありません。");
+      return;
+    }
+    isReviewMode = true;
+    activeIndices = wrongIndices.slice();
+    currentIndex = 0;
+    btn.innerText = "通常モード（全91問）に戻る";
+    btn.style.backgroundColor = "#e53e3e";
+  } else {
+    isReviewMode = false;
+    activeIndices = [];
+    for (var k = 0; k < kanjiData.length; k++) {
+      activeIndices.push(k);
+    }
+    currentIndex = 0;
+    btn.innerText = "できなかった問題だけをテスト";
+    btn.style.backgroundColor = "var(--primary)";
+  }
+  updateCard();
+}
+
+updateCard();
+</script>
+</body>
+</html>
